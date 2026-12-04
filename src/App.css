@@ -261,6 +261,41 @@ button svg,
   line-height: 1.5;
 }
 
+.login-wechat { margin-top: 12px; }
+
+.login-wechat > button {
+  display: flex;
+  width: 100%;
+  min-height: 46px;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding-inline: 12px;
+  border: 1px solid #c1dacf;
+  border-radius: 9px;
+  background: #f5fbf7;
+  color: #155b42;
+  font-size: .9375rem;
+  font-weight: 600;
+}
+
+.login-wechat > button:hover:enabled { background: #e9f6ee; border-color: #83b99e; }
+
+.login-wechat .login-error { margin-top: 8px; }
+
+.login-wechat-cancel {
+  display: block;
+  margin: 7px auto 0;
+  min-height: 44px;
+  padding-inline: 6px;
+  border: 0;
+  background: transparent;
+  color: var(--login-copy);
+  font-size: .875rem;
+}
+
+.login-wechat-cancel:hover:enabled { text-decoration: underline; text-underline-offset: 3px; }
+
 .login-mode button {
   min-height: 44px;
   margin-inline-start: 2px;

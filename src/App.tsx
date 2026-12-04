@@ -11,6 +11,7 @@ import { FilingValidationPage } from './components/FilingValidationPage'
 import { duplicatePersonnelRuleCodes, enterpriseRuleLevel, participatesInEnterpriseScoring } from './lib/enterpriseRulePolicy'
 import { getReturnedAlipayOrder } from './lib/alipayCheckout'
 import { LoginGlassArchive } from './components/LoginGlassArchive'
+import { useWechatWebsiteLogin, wechatLinkMessages } from './lib/wechatWebsiteLogin'
 import {
   AlertTriangle,
   BarChart3,
@@ -28,6 +29,7 @@ import {
   LogOut,
   Menu,
   Plus,
+  QrCode,
   Pencil,
   RefreshCcw,
   Search,
@@ -4928,6 +4930,7 @@ function SiteComplianceFooter({
 
 function App() {
   const [loggedIn, setLoggedIn] = useState(false)
+  const wechatLogin = useWechatWebsiteLogin(loggedIn)
   const [authUser, setAuthUser] = useState<AuthUser | null>(null)
   const [authMode, setAuthMode] = useState<'login' | 'register'>('login')
   const [authUsername, setAuthUsername] = useState('')
@@ -7244,8 +7247,10 @@ function App() {
         {
           username: authUsername,
           password: authPassword,
+          ...(wechatLogin.linking ? { linkWechat: true } : {}),
         },
       )
+      wechatLogin.cancel()
       clearWorkspaceState()
       setAuthUser(response.user)
       setLoggedIn(true)
@@ -7256,7 +7261,10 @@ function App() {
     } catch (error) {
       console.warn('Authentication failed.', error)
       const message = error instanceof Error ? error.message : ''
-      if (message === 'Username already exists') {
+      if (Object.hasOwn(wechatLinkMessages, message)) {
+        setAuthError(wechatLinkMessages[message])
+        wechatLogin.cancel()
+      } else if (message === 'Username already exists') {
         setAuthError('这个用户名已经被注册，请换一个用户名。')
       } else if (message === 'Invalid username or password') {
         setAuthError('用户名或密码不正确。')
@@ -7362,9 +7370,11 @@ function App() {
         </header>
         <div className="login-stage">
           <section className="login-panel" aria-labelledby="login-title">
-            <h1 id="login-title">{isLogin ? '账号登录' : '注册账号'}</h1>
-            <p className="login-copy">从资料出发，让税务风险有据可查。</p>
-            <form className="login-form" onSubmit={handleAuthSubmit} aria-busy={authLoading}>
+            <h1 id="login-title">{wechatLogin.linking ? '绑定微信' : isLogin ? '账号登录' : '注册账号'}</h1>
+            <p className="login-copy">{wechatLogin.linking
+              ? isLogin ? '微信已授权。用原账号登录并绑定，企业资料、报告和积分不变。' : '微信已授权。设置用户名和密码，注册后也可以用微信登录。'
+              : '从资料出发，让税务风险有据可查。'}</p>
+            <form className="login-form" onSubmit={handleAuthSubmit} aria-busy={authLoading || wechatLogin.starting}>
               <label className="login-label" htmlFor="login-username">用户名</label>
               <input
                 id="login-username"
@@ -7401,10 +7411,19 @@ function App() {
                 </button>
               </div>
               {authError && <p className="login-error" role="alert">{authError}</p>}
-              <button className="login-submit" type="submit" disabled={authLoading}>
-                {authLoading ? '处理中…' : isLogin ? '登录' : '注册并进入'}
+              <button className="login-submit" type="submit" disabled={authLoading || wechatLogin.starting}>
+                {authLoading ? '处理中…' : wechatLogin.linking ? (isLogin ? '登录并绑定' : '注册并绑定') : isLogin ? '登录' : '注册并进入'}
               </button>
             </form>
+            {wechatLogin.supported && !wechatLogin.linking && isLogin && <div className="login-wechat">
+              <button type="button" onClick={() => void wechatLogin.start()} disabled={authLoading || wechatLogin.starting}>
+                <QrCode size={18} aria-hidden="true" />{wechatLogin.starting ? '正在打开微信扫码页…' : '微信扫码登录'}
+              </button>
+              {wechatLogin.error && <p className="login-error" role="status">{wechatLogin.error}</p>}
+            </div>}
+            {wechatLogin.linking && <button className="login-wechat-cancel" type="button" disabled={authLoading} onClick={() => { wechatLogin.cancel(); setAuthError('') }}>
+              {isLogin ? '仅用账号密码登录' : '暂不绑定微信'}
+            </button>}
             <p className="login-mode">
               {isLogin ? '没有账号？' : '已有账号？'}
               <button
